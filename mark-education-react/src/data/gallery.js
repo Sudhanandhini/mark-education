@@ -5,12 +5,14 @@
  * It appears in the gallery automatically, sorted by file name.
  * To give it a caption/category, add an entry to CAPTIONS below using the
  * first two characters of the file name (e.g. "21" for "21_my_photo.jpg").
+ * Photos in src/assets/images/new-images/ are loaded too, captioned via NEW_CAPTIONS.
  */
 
 export const GALLERY_CATEGORIES = [
   { id: 'partnerships', label: 'College Partnerships' },
   { id: 'certificates', label: 'Certificate Ceremonies' },
   { id: 'batches', label: 'Certified Batches' },
+  { id: 'training', label: 'Classroom Training' },
   { id: 'events', label: 'Events & Programs' },
 ]
 
@@ -38,20 +40,48 @@ const CAPTIONS = {
   '20': { title: 'Certified students with their certificates', category: 'batches' },
 }
 
-// Vite bundles every image in the folder (hashed URLs, cached by the browser)
+// Captions for photos in src/assets/images/new-images/ (same 2-digit prefix rule)
+const NEW_CAPTIONS = {
+  '01': { title: 'St Claret College, Department of Commerce — certified batch', category: 'batches' },
+  '02': { title: 'Tally partnership launch at St Claret College graduation', category: 'partnerships' },
+  '03': { title: 'Tally batch with their trainer', category: 'batches' },
+  '04': { title: 'Tally programme students', category: 'batches' },
+  '05': { title: 'Hands-on Tally practice in the computer lab', category: 'training' },
+  '06': { title: 'Students following a Tally session', category: 'training' },
+  '07': { title: 'Jindal Degree College for Women — Tally Programme Batch 1 (37 students)', category: 'training' },
+  '08': { title: 'Jindal Degree College for Women — Tally Batch 1 highlights', category: 'training' },
+  '09': { title: 'Trainer-led session in the computer lab', category: 'training' },
+  '10': { title: 'Full computer lab during a training session', category: 'training' },
+  '11': { title: 'Classroom session with college students', category: 'training' },
+  '13': { title: 'Students at an orientation session', category: 'events' },
+  '14': { title: 'Orientation talk for college students', category: 'events' },
+}
+
+// Files to leave out of the gallery (e.g. duplicates)
+const SKIP = new Set(['new-images/12_723312313-22d1b7f5-2254-4a59-a226-4963c3bc1dd3_resized.jpg'])
+
+// Vite bundles every image in the folders (hashed URLs, cached by the browser)
 const files = import.meta.glob('../assets/images/*.{jpg,jpeg,png,webp,JPG,JPEG,PNG,WEBP}', {
   eager: true,
   import: 'default',
 })
+const newFiles = import.meta.glob('../assets/images/new-images/*.{jpg,jpeg,png,webp,JPG,JPEG,PNG,WEBP}', {
+  eager: true,
+  import: 'default',
+})
 
-export const GALLERY = Object.entries(files)
-  .sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }))
-  .map(([path, src]) => {
-    const name = path.split('/').pop()
-    const info = CAPTIONS[name.slice(0, 2)] || {}
-    return {
-      src,
-      title: info.title || 'Moments at Mark Education Academy',
-      category: info.category || 'events',
-    }
-  })
+const toItems = (glob, captions) =>
+  Object.entries(glob)
+    .filter(([path]) => ![...SKIP].some((s) => path.endsWith(s)))
+    .sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }))
+    .map(([path, src]) => {
+      const name = path.split('/').pop()
+      const info = captions[name.slice(0, 2)] || {}
+      return {
+        src,
+        title: info.title || 'Moments at Mark Education Academy',
+        category: info.category || 'events',
+      }
+    })
+
+export const GALLERY = [...toItems(files, CAPTIONS), ...toItems(newFiles, NEW_CAPTIONS)]
